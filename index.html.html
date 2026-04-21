@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tehillim Table Anchorer — IDML</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    background: #f5f5f5;
+    color: #222;
+    padding: 32px 16px 64px;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid #ddd;
+    padding: 28px 32px;
+  }
+
+  h1 {
+    font-size: 20px;
+    margin: 0 0 4px;
+    font-weight: 600;
+  }
+  .subtitle {
+    color: #666;
+    font-size: 13px;
+    margin-bottom: 28px;
+  }
+
+  .section {
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eee;
+  }
+  .section:last-of-type { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+
+  .section-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .section-desc {
+    color: #666;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+
+  /* dropzone */
+  .drop {
+    display: block;
+    border: 2px dashed #ccc;
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    background: #fafafa;
+    border-radius: 3px;
+    color: #555;
+  }
+  .drop:hover, .drop.hover {
+    border-color: #888;
+    background: #f0f0f0;
+  }
+  .drop.loaded {
+    border-style: solid;
+    border-color: #2a7d3e;
+    background: #f3faf5;
+    color: #1a5c2c;
+  }
+  .drop input { display: none; }
+  .drop-text { font-size: 14px; }
+  .drop-hint { font-size: 12px; color: #888; margin-top: 4px; }
+  .file-info {
+    display: none;
+    font-size: 12px;
+    color: #666;
+    margin-top: 8px;
+  }
+  .drop.loaded .file-info { display: block; }
+  .drop.loaded .drop-hint { display: none; }
+
+  /* form */
+  .field { margin-bottom: 10px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: #555;
+    margin-bottom: 3px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    background: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    color: #222;
+    border-radius: 2px;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: #666;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* buttons */
+  .button-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 7px 16px;
+    border: 1px solid #333;
+    background: #333;
+    color: #fff;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 2px;
+  }
+  .btn:hover:not(:disabled) { background: #555; border-color: #555; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary {
+    background: #fff;
+    color: #333;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: #f0f0f0;
+    color: #222;
+  }
+
+  /* log */
+  .log {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: #fafafa;
+    border: 1px solid #ddd;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    max-height: 300px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    display: none;
+    border-radius: 2px;
+  }
+  .log.visible { display: block; }
+  .log-line { display: block; }
+  .log-line.info { color: #333; }
+  .log-line.success { color: #1a5c2c; }
+  .log-line.warn { color: #8a6508; }
+  .log-line.error { color: #9a2013; }
+  .log-line.subtle { color: #888; }
+  .log-line.heading { color: #222; font-weight: 600; margin-top: 6px; }
+
+  /* download */
+  .download {
+    display: none;
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: #f3faf5;
+    border: 1px solid #2a7d3e;
+    border-radius: 2px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .download.visible { display: flex; }
+  .download-info { font-size: 13px; color: #1a5c2c; }
+  .download-info strong { display: block; margin-bottom: 2px; }
+
+  .notes {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+    font-size: 12px;
+    color: #666;
+    line-height: 1.55;
+  }
+  .notes p { margin: 0 0 6px; }
+  .notes code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    background: #f5f5f5;
+    padding: 1px 4px;
+    border-radius: 2px;
+    border: 1px solid #e5e5e5;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border: 2px solid #fff;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-left: 6px;
+    vertical-align: -1px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 600px) {
+    .container { padding: 20px 16px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <h1>Tehillim Table Anchorer</h1>
+  <p class="subtitle">Converts paired Hebrew/English table cells into English text with anchored Hebrew text frames. Works directly on IDML files in the browser — no InDesign runtime.</p>
+
+  <!-- 1. Upload -->
+  <div class="section">
+    <div class="section-title">1. Upload IDML</div>
+    <p class="section-desc">In InDesign: <code>File → Export → InDesign Markup (IDML)</code>, then drop it here.</p>
+    <label class="drop" id="drop" for="fileInput">
+      <div class="drop-text" id="dropText">Drop an .idml file here, or click to browse</div>
+      <div class="drop-hint">processed locally in the browser</div>
+      <div class="file-info" id="fileInfo"></div>
+      <input type="file" id="fileInput" accept=".idml">
+    </label>
+  </div>
+
+  <!-- 2. Config -->
+  <div class="section">
+    <div class="section-title">2. Styles &amp; offsets</div>
+    <p class="section-desc">These must match the exact style names in your InDesign document.</p>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>English paragraph style</label>
+        <input type="text" id="engStyle" value="English">
+      </div>
+      <div class="field">
+        <label>Hebrew paragraph style</label>
+        <input type="text" id="hebStyle" value="Hebrew">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Object style for Hebrew frames</label>
+      <input type="text" id="objStyle" value="Hebrew Frame">
+    </div>
+
+    <div class="grid-3">
+      <div class="field">
+        <label>X offset</label>
+        <input type="number" id="xOffset" value="5" step="0.5">
+      </div>
+      <div class="field">
+        <label>Y offset</label>
+        <input type="number" id="yOffset" value="0" step="0.5">
+      </div>
+      <div class="field">
+        <label>Units</label>
+        <select id="units">
+          <option value="mm">mm</option>
+          <option value="pt">pt</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Run -->
+  <div class="section">
+    <div class="section-title">3. Run</div>
+
+    <div class="button-row">
+      <button class="btn" id="runBtn" disabled>
+        <span id="runLabel">Run transformation</span><span id="runSpinner"></span>
+      </button>
+      <button class="btn btn-secondary" id="diagnoseBtn" disabled>Diagnose only</button>
+    </div>
+
+    <div class="log" id="log"></div>
+
+    <div class="download" id="downloadArea">
+      <div class="download-info">
+        <strong>Ready to download</strong>
+        <span id="downloadName"></span>
+      </div>
+      <button class="btn" id="downloadBtn" style="background:#2a7d3e;border-color:#2a7d3e;">Download</button>
+    </div>
+  </div>
+
+  <div class="notes">
+    <p><strong>Why IDML, not INDD?</strong> INDD is a closed binary format — only InDesign can parse it. IDML is a zipped XML package, fully specified.</p>
+    <p><strong>Parent frame stays put:</strong> unlike the ExtendScript, this tool doesn't delete/recreate the parent text frame. It replaces the table's content in place, which avoids the crashes around bounds/RTL.</p>
+    <p><strong>Auto-fit:</strong> if your Hebrew Frame object style has auto-size enabled, InDesign resizes anchored frames on open. Otherwise, select and run <code>Object → Fitting → Fit Frame to Content</code>.</p>
+  </div>
+
+</div>
+
+<script>
+/* ───────────────── Tehillim Table Anchorer — IDML transform ───────────────── */
+(() => {
+  'use strict';
+
+  const state = {
+    file: null,
+    zip: null,
+    stories: {},   // path → { text, doc }
+    spreads: {},
+    designmap: null,
+    usedIds: new Set(),
+    outputBlob: null,
+    outputName: null,
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const drop = $('#drop');
+  const fileInput = $('#fileInput');
+  const fileInfo = $('#fileInfo');
+  const dropText = $('#dropText');
+  const runBtn = $('#runBtn');
+  const diagnoseBtn = $('#diagnoseBtn');
+  const logPanel = $('#log');
+  const downloadArea = $('#downloadArea');
+  const downloadBtn = $('#downloadBtn');
+  const downloadName = $('#downloadName');
+  const runLabel = $('#runLabel');
+  const runSpinner = $('#runSpinner');
+
+  /* ---------- log ---------- */
+  function log(msg, level = 'info') {
+    logPanel.classList.add('visible');
+    const line = document.createElement('span');
+    line.className = 'log-line ' + level;
+    line.textContent = msg;
+    logPanel.appendChild(line);
+    logPanel.scrollTop = logPanel.scrollHeight;
+  }
+  function logHead(msg) {
+    logPanel.classList.add('visible');
+    const line = document.createElement('span');
+    line.className = 'log-line heading';
+    line.textContent = '— ' + msg;
+    logPanel.appendChild(line);
+    logPanel.scrollTop = logPanel.scrollHeight;
+  }
+  function clearLog() {
+    logPanel.innerHTML = '';
+    logPanel.classList.remove('visible');
+  }
+
+  /* ---------- file input ---------- */
+  function handleFile(file) {
+    if (!file || !file.name.toLowerCase().endsWith('.idml')) {
+      alert('File must have a .idml extension.');
+      return;
+    }
+    state.file = file;
+    state.outputBlob = null;
+    drop.classList.add('loaded');
+    dropText.textContent = file.name;
+    fileInfo.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+    runBtn.disabled = false;
+    diagnoseBtn.disabled = false;
+    downloadArea.classList.remove('visible');
+  }
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault(); drop.classList.add('hover');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('hover'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('hover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) handleFile(e.target.files[0]);
+  });
+
+  /* ---------- XML ---------- */
+  const PARSER = new DOMParser();
+  const SERIALIZER = new XMLSerializer();
+  const IDPKG_NS = 'http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging';
+
+  function parseXml(text) {
+    const doc = PARSER.parseFromString(text, 'application/xml');
+    const err = doc.getElementsByTagName('parsererror');
+    if (err.length) throw new Error('XML parse error: ' + err[0].textContent.slice(0, 140));
+    return doc;
+  }
+
+  function serializeXml(doc, originalText) {
+    let out = SERIALIZER.serializeToString(doc);
+    if (!out.startsWith('<?xml')) {
+      out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + out;
+    }
+    if (originalText) {
+      const aidMatch = originalText.match(/<\?aid[^?]*\?>/);
+      if (aidMatch && !out.includes(aidMatch[0])) {
+        out = out.replace(/(\?>\s*)/, '$1\n' + aidMatch[0]);
+      }
+    }
+    // Swap our PUA placeholder for a numeric character reference to CR,
+    // which survives XML whitespace normalization as U+000D (paragraph break).
+    out = out.replace(/\uE000/g, '&#13;');
+    // Also convert any literal \r that slipped through (defensive)
+    out = out.replace(/\r/g, '&#13;');
+    return out;
+  }
+
+  function parseAndImport(xml, targetDoc) {
+    const wrapper = `<r xmlns:idPkg="${IDPKG_NS}">${xml}</r>`;
+    const parsed = PARSER.parseFromString(wrapper, 'application/xml');
+    const err = parsed.getElementsByTagName('parsererror');
+    if (err.length) throw new Error('Fragment parse error: ' + err[0].textContent.slice(0, 140));
+    const first = parsed.documentElement.firstElementChild;
+    if (!first) throw new Error('No element in fragment');
+    return targetDoc.importNode(first, true);
+  }
+
+  /* ---------- IDs ---------- */
+  let idCounter = 0;
+  function freshId(prefix) {
+    let id;
+    do {
+      idCounter++;
+      id = prefix + idCounter.toString(36).padStart(3, '0');
+    } while (state.usedIds.has(id));
+    state.usedIds.add(id);
+    return id;
+  }
+  function collectIds(doc) {
+    const walker = doc.createTreeWalker(doc, NodeFilter.SHOW_ELEMENT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const s = node.getAttribute && node.getAttribute('Self');
+      if (s) state.usedIds.add(s);
+    }
+  }
+
+  function styleTail(ref) {
+    if (!ref) return '';
+    let r = ref.replace(/^ParagraphStyle\//, '').replace(/^\$ID\//, '');
+    const segs = r.split('%3a');
+    return decodeURIComponent(segs[segs.length - 1]);
+  }
+
+  function escAttr(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function escContent(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ---------- Paragraph-break helper ----------
+     IDML Content uses two distinct control characters:
+       \n  (U+000A) — forced line break (Shift+Enter)
+       \r  (U+000D) — paragraph break  (Enter)
+     Subtlety: XML 1.0 parsers normalize literal \r in text to \n on parse,
+     so writing a literal '\r' via textContent gets silently converted
+     back to \n when InDesign reads the file. The fix is to emit '&#13;'
+     (numeric character reference) in the serialized XML — references are
+     NOT subject to normalization.
+     We use a Private-Use-Area placeholder here and swap it for '&#13;' in
+     serializeXml(). */
+  const PARA_BREAK_PLACEHOLDER = '\uE000';
+  function ensureParaBreakAtEnd(psr) {
+    const CR = PARA_BREAK_PLACEHOLDER;
+    const contents = psr.getElementsByTagName('Content');
+    if (contents.length === 0) {
+      const csrs = psr.getElementsByTagName('CharacterStyleRange');
+      let csr;
+      if (csrs.length) {
+        csr = csrs[csrs.length - 1];
+      } else {
+        csr = psr.ownerDocument.createElement('CharacterStyleRange');
+        csr.setAttribute('AppliedCharacterStyle',
+          'CharacterStyle/$ID/[No character style]');
+        psr.appendChild(csr);
+      }
+      const c = psr.ownerDocument.createElement('Content');
+      c.textContent = CR;
+      csr.appendChild(c);
+      return;
+    }
+    const last = contents[contents.length - 1];
+    // Strip any trailing \n / \r / placeholder, then append one CR placeholder
+    let txt = last.textContent.replace(/[\r\n\uE000]+$/, '');
+    last.textContent = txt + CR;
+  }
+
+  /* ---------- Load IDML ---------- */
+  async function loadIdml(file) {
+    state.zip = await JSZip.loadAsync(file);
+    state.stories = {};
+    state.spreads = {};
+    state.designmap = null;
+    state.usedIds = new Set();
+    idCounter = 0;
+
+    const paths = Object.keys(state.zip.files);
+    for (const path of paths) {
+      const entry = state.zip.files[path];
+      if (entry.dir) continue;
+
+      if (path.startsWith('Stories/') && path.endsWith('.xml')) {
+        const text = await entry.async('text');
+        try {
+          const doc = parseXml(text);
+          state.stories[path] = { text, doc };
+          collectIds(doc);
+        } catch (e) {
+          log(`Skipped story ${path}: ${e.message}`, 'warn');
+        }
+      } else if (path.startsWith('Spreads/') && path.endsWith('.xml')) {
+        const text = await entry.async('text');
+        try {
+          const doc = parseXml(text);
+          state.spreads[path] = { text, doc };
+          collectIds(doc);
+        } catch (e) {
+          log(`Skipped spread ${path}: ${e.message}`, 'warn');
+        }
+      } else if (path === 'designmap.xml') {
+        const text = await entry.async('text');
+        try {
+          state.designmap = { path, text, doc: parseXml(text) };
+        } catch (e) {
+          log(`Failed to parse designmap: ${e.message}`, 'error');
+        }
+      }
+    }
+    log(`${Object.keys(state.stories).length} stories, ${Object.keys(state.spreads).length} spreads, ${state.usedIds.size} IDs seen.`, 'subtle');
+  }
+
+  /* ---------- Table extraction ---------- */
+  function findMatchingTables(storyDoc, config) {
+    const tables = Array.from(storyDoc.getElementsByTagName('Table'));
+    const results = [];
+    for (const t of tables) {
+      const rows = extractTableRows(t, config);
+      if (rows.length > 0) results.push({ element: t, rows });
+    }
+    return results;
+  }
+
+  function extractTableRows(tableEl, config) {
+    const cells = Array.from(tableEl.getElementsByTagName('Cell'))
+      .filter(c => c.parentNode === tableEl);
+
+    // Cell Name is "col:row" in IDML
+    const byRow = new Map();
+    for (const cell of cells) {
+      const name = cell.getAttribute('Name') || '';
+      const parts = name.split(':');
+      if (parts.length !== 2) continue;
+      const rowIdx = parseInt(parts[1], 10);
+      if (isNaN(rowIdx)) continue;
+      if (!byRow.has(rowIdx)) byRow.set(rowIdx, []);
+      byRow.get(rowIdx).push(cell);
+    }
+
+    const result = [];
+    for (const rowIdx of Array.from(byRow.keys()).sort((a, b) => a - b)) {
+      const rowCells = byRow.get(rowIdx);
+      let engCell = null, hebCell = null;
+
+      for (const cell of rowCells) {
+        let firstPsr = null;
+        for (const child of cell.children) {
+          if (child.tagName === 'ParagraphStyleRange') { firstPsr = child; break; }
+        }
+        if (!firstPsr) continue;
+        const name = styleTail(firstPsr.getAttribute('AppliedParagraphStyle'));
+        if (name === config.engStyle) engCell = cell;
+        else if (name === config.hebStyle) hebCell = cell;
+      }
+
+      if (!engCell || !hebCell) continue;
+
+      const engPsrs = [];
+      for (const child of engCell.children) {
+        if (child.tagName !== 'ParagraphStyleRange') continue;
+        const contents = child.getElementsByTagName('Content');
+        let txt = '';
+        for (const c of contents) txt += c.textContent;
+        if (txt.replace(/[\s\u00a0]/g, '').length === 0) continue;
+        engPsrs.push(child);
+      }
+
+      const hebContents = hebCell.getElementsByTagName('Content');
+      let hebText = '';
+      for (const c of hebContents) hebText += c.textContent;
+      hebText = hebText.replace(/[\r\n]+$/g, '').trim();
+
+      if (engPsrs.length === 0 || hebText.length === 0) continue;
+      result.push({ rowIdx, engPsrs, hebText });
+    }
+    return result;
+  }
+
+  /* ---------- Build anchored frame + Hebrew story ---------- */
+  function buildAnchoredFrameXml(frameId, storyId, config) {
+    const w = 150, h = 50;
+    const objStyleRef = `ObjectStyle/${config.objStyle}`;
+    const xOff = config.xOffsetPts;
+    const yOff = config.yOffsetPts;
+    return [
+      `<TextFrame Self="${escAttr(frameId)}" `,
+      `ContentType="TextType" `,
+      `ParentStory="${escAttr(storyId)}" `,
+      `PreviousTextFrame="n" NextTextFrame="n" `,
+      `AppliedObjectStyle="${escAttr(objStyleRef)}" `,
+      `ItemTransform="1 0 0 1 0 0">`,
+      `<Properties>`,
+      `<PathGeometry>`,
+      `<GeometryPathType PathOpen="false">`,
+      `<PathPointArray>`,
+      `<PathPointType Anchor="0 0" LeftDirection="0 0" RightDirection="0 0"/>`,
+      `<PathPointType Anchor="0 ${h}" LeftDirection="0 ${h}" RightDirection="0 ${h}"/>`,
+      `<PathPointType Anchor="${w} ${h}" LeftDirection="${w} ${h}" RightDirection="${w} ${h}"/>`,
+      `<PathPointType Anchor="${w} 0" LeftDirection="${w} 0" RightDirection="${w} 0"/>`,
+      `</PathPointArray>`,
+      `</GeometryPathType>`,
+      `</PathGeometry>`,
+      `</Properties>`,
+      `<TextWrapPreference Inverse="false" ApplyToMasterPageOnly="false" TextWrapSide="BothSides" TextWrapMode="None">`,
+      `<Properties><TextWrapOffset Top="0" Left="0" Bottom="0" Right="0"/></Properties>`,
+      `</TextWrapPreference>`,
+      `<AnchoredObjectSetting `,
+      `AnchoredPosition="Anchored" `,
+      `SpineRelative="false" `,
+      `LockPosition="false" `,
+      `PinPosition="true" `,
+      `AnchorPoint="TopLeftAnchor" `,
+      `HorizontalReferencePoint="TextFrame" `,
+      `HorizontalAlignment="RightAlign" `,
+      `VerticalReferencePoint="LineBaseline" `,
+      `AnchorXoffset="${xOff}" `,
+      `AnchorYoffset="${yOff}"/>`,
+      `</TextFrame>`,
+    ].join('');
+  }
+
+  function buildHebrewStoryXml(storyId, text, config) {
+    const hebStyleRef = `ParagraphStyle/${config.hebStyle}`;
+    return [
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`,
+      `<?aid style="50" type="snippet" readerVersion="6.0" featureSet="257" product="19.0(240)" ?>\n`,
+      `<idPkg:Story xmlns:idPkg="${IDPKG_NS}" DOMVersion="19.0">\n`,
+      `<Story Self="${escAttr(storyId)}" AppliedTOCStyle="n" UserText="true" IsEndnoteStory="false" TrackChanges="false" StoryTitle="$ID/" AppliedNamedGrid="n">\n`,
+      `<StoryPreference OpticalMarginAlignment="false" OpticalMarginSize="12" FrameType="TextFrameType" StoryOrientation="Horizontal" StoryDirection="RightToLeftDirection"/>\n`,
+      `<InCopyExportOption IncludeGraphicProxies="true" IncludeAllResources="false"/>\n`,
+      `<ParagraphStyleRange AppliedParagraphStyle="${escAttr(hebStyleRef)}">\n`,
+      `<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/$ID/[No character style]">\n`,
+      `<Content>${escContent(text)}</Content>\n`,
+      `</CharacterStyleRange>\n`,
+      `</ParagraphStyleRange>\n`,
+      `</Story>\n`,
+      `</idPkg:Story>\n`,
+    ].join('');
+  }
+
+  /* ---------- Transform ---------- */
+  function transformStory(storyInfo, config, newStoriesOut, storyPath) {
+    const doc = storyInfo.doc;
+    const matches = findMatchingTables(doc, config);
+    if (matches.length === 0) return { tables: 0, rows: 0 };
+
+    let totalRows = 0;
+
+    for (const { element: tableEl, rows } of matches) {
+      // Walk up to find the Story's direct-child ancestor containing the table.
+      // Usually this is a ParagraphStyleRange; occasionally the Table itself.
+      let enclosing = tableEl;
+      while (enclosing.parentNode && enclosing.parentNode.tagName !== 'Story') {
+        enclosing = enclosing.parentNode;
+      }
+      const storyEl = enclosing.parentNode;
+      if (!storyEl) continue;
+
+      // Warn if the enclosing paragraph has other meaningful text content
+      if (enclosing !== tableEl) {
+        const contents = enclosing.getElementsByTagName('Content');
+        for (const c of contents) {
+          if (c.textContent.replace(/\s/g, '').length > 0) {
+            log(`  ${storyPath}: table's paragraph has sibling text; it will be removed with the table.`, 'warn');
+            break;
+          }
+        }
+      }
+
+      // Build replacement content
+      const newNodes = [];
+      for (const row of rows) {
+        const frameId = freshId('uSDBf');
+        const storyId = freshId('uSDBs');
+
+        const frameXml = buildAnchoredFrameXml(frameId, storyId, config);
+        const hebStoryXml = buildHebrewStoryXml(storyId, row.hebText, config);
+        newStoriesOut.push({
+          path: `Stories/Story_${storyId}.xml`,
+          text: hebStoryXml,
+          id: storyId,
+        });
+
+        const clonedPsrs = row.engPsrs.map(p => doc.importNode(p, true));
+
+        // Append a true paragraph break ('\r') at the end of each carried-over
+        // paragraph so consecutive rows don't merge into one paragraph.
+        for (const psr of clonedPsrs) ensureParaBreakAtEnd(psr);
+
+        // Prepend the anchored Hebrew frame at the start of the first paragraph
+        const frameNode = parseAndImport(frameXml, doc);
+        const firstPsr = clonedPsrs[0];
+        const wrapperCsr = doc.createElement('CharacterStyleRange');
+        wrapperCsr.setAttribute('AppliedCharacterStyle',
+          'CharacterStyle/$ID/[No character style]');
+        wrapperCsr.appendChild(frameNode);
+        firstPsr.insertBefore(wrapperCsr, firstPsr.firstChild);
+
+        for (const psr of clonedPsrs) newNodes.push(psr);
+        totalRows++;
+      }
+
+      // Replace the whole enclosing PSR (or Table) with the new PSRs
+      for (const n of newNodes) storyEl.insertBefore(n, enclosing);
+      storyEl.removeChild(enclosing);
+    }
+
+    return { tables: matches.length, rows: totalRows };
+  }
+
+  /* ---------- Designmap ---------- */
+  function updateDesignmap(newStories) {
+    if (!state.designmap || newStories.length === 0) return;
+    const doc = state.designmap.doc;
+
+    let existing = Array.from(doc.getElementsByTagNameNS(IDPKG_NS, 'Story'));
+    if (existing.length === 0) {
+      existing = Array.from(doc.getElementsByTagName('idPkg:Story'));
+    }
+    if (existing.length === 0) {
+      existing = Array.from(doc.querySelectorAll('Story')).filter(e => e.hasAttribute('src'));
+    }
+
+    const anchor = existing[existing.length - 1];
+    const parent = anchor ? anchor.parentNode : doc.documentElement;
+
+    for (const s of newStories) {
+      const el = doc.createElementNS(IDPKG_NS, 'idPkg:Story');
+      el.setAttribute('src', s.path);
+      if (anchor && anchor.nextSibling) {
+        parent.insertBefore(el, anchor.nextSibling);
+      } else {
+        parent.appendChild(el);
+      }
+    }
+  }
+
+  /* ---------- Run ---------- */
+  function readConfig() {
+    const units = $('#units').value;
+    const mult = units === 'mm' ? 2.834645669 : 1;
+    const xOff = parseFloat($('#xOffset').value);
+    const yOff = parseFloat($('#yOffset').value);
+    if (isNaN(xOff) || isNaN(yOff)) throw new Error('X/Y offset must be numeric.');
+    return {
+      engStyle: $('#engStyle').value.trim(),
+      hebStyle: $('#hebStyle').value.trim(),
+      objStyle: $('#objStyle').value.trim(),
+      xOffsetPts: xOff * mult,
+      yOffsetPts: yOff * mult,
+    };
+  }
+
+  async function doRun(diagnoseOnly) {
+    try {
+      clearLog();
+      downloadArea.classList.remove('visible');
+
+      const config = readConfig();
+      if (!config.engStyle || !config.hebStyle || !config.objStyle) {
+        throw new Error('All three style names are required.');
+      }
+
+      setRunning(true, diagnoseOnly);
+
+      logHead(diagnoseOnly ? 'Diagnose' : 'Transform');
+      log(`English style: "${config.engStyle}"`, 'subtle');
+      log(`Hebrew style:  "${config.hebStyle}"`, 'subtle');
+      log(`Object style:  "${config.objStyle}"`, 'subtle');
+      log(`X: ${config.xOffsetPts.toFixed(2)}pt · Y: ${config.yOffsetPts.toFixed(2)}pt`, 'subtle');
+
+      logHead('Load IDML');
+      await loadIdml(state.file);
+
+      logHead('Scan stories');
+      let matchedTables = 0, matchedRows = 0;
+      for (const [path, info] of Object.entries(state.stories)) {
+        const matches = findMatchingTables(info.doc, config);
+        if (matches.length === 0) continue;
+        for (const m of matches) {
+          matchedTables++;
+          matchedRows += m.rows.length;
+          log(`  ${path.replace(/^Stories\//, '')}: ${m.rows.length} rows`);
+        }
+      }
+
+      if (matchedTables === 0) {
+        log('No matching tables found. Check style names.', 'error');
+        setRunning(false);
+        return;
+      }
+      log(`Total: ${matchedRows} rows across ${matchedTables} table(s).`, 'success');
+
+      if (diagnoseOnly) {
+        setRunning(false);
+        return;
+      }
+
+      logHead('Transform');
+      const newStories = [];
+      let totalRowsProcessed = 0;
+      for (const [path, info] of Object.entries(state.stories)) {
+        const res = transformStory(info, config, newStories, path.replace(/^Stories\//, ''));
+        if (res.rows > 0) {
+          log(`  ${path.replace(/^Stories\//, '')}: ${res.rows} rows`);
+          totalRowsProcessed += res.rows;
+        }
+      }
+      log(`${newStories.length} new Hebrew story files created.`, 'subtle');
+
+      logHead('Update designmap');
+      updateDesignmap(newStories);
+      log('designmap.xml updated.', 'subtle');
+
+      logHead('Repackage IDML');
+      const newZip = new JSZip();
+      const mimetype = state.zip.file('mimetype');
+      if (mimetype) {
+        const mimeText = await mimetype.async('string');
+        newZip.file('mimetype', mimeText, { compression: 'STORE' });
+      } else {
+        log('No mimetype in source; inserting default.', 'warn');
+        newZip.file('mimetype', 'application/vnd.adobe.indesign-idml-package', { compression: 'STORE' });
+      }
+
+      for (const p of Object.keys(state.zip.files)) {
+        const entry = state.zip.files[p];
+        if (entry.dir || p === 'mimetype') continue;
+        let content;
+        if (state.stories[p]) {
+          content = serializeXml(state.stories[p].doc, state.stories[p].text);
+        } else if (state.designmap && state.designmap.path === p) {
+          content = serializeXml(state.designmap.doc, state.designmap.text);
+        } else {
+          content = await entry.async('uint8array');
+        }
+        newZip.file(p, content, { compression: 'DEFLATE' });
+      }
+
+      for (const s of newStories) {
+        newZip.file(s.path, s.text, { compression: 'DEFLATE' });
+      }
+
+      const blob = await newZip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/vnd.adobe.indesign-idml-package',
+      });
+
+      state.outputBlob = blob;
+      state.outputName = state.file.name.replace(/\.idml$/i, '') + '_anchored.idml';
+      downloadName.textContent = `${state.outputName} (${(blob.size / 1024 / 1024).toFixed(2)} MB)`;
+      downloadArea.classList.add('visible');
+
+      log(`Done. ${totalRowsProcessed} rows transformed.`, 'success');
+      setRunning(false);
+
+    } catch (err) {
+      log('Error: ' + err.message, 'error');
+      if (err.stack) log(err.stack.split('\n').slice(0, 3).join('\n'), 'subtle');
+      setRunning(false);
+    }
+  }
+
+  function setRunning(running, diagnoseOnly) {
+    runBtn.disabled = running || !state.file;
+    diagnoseBtn.disabled = running || !state.file;
+    fileInput.disabled = running;
+    if (running && !diagnoseOnly) {
+      runLabel.textContent = 'Transforming';
+      runSpinner.innerHTML = '<span class="spinner"></span>';
+    } else {
+      runLabel.textContent = 'Run transformation';
+      runSpinner.innerHTML = '';
+    }
+  }
+
+  runBtn.addEventListener('click', () => doRun(false));
+  diagnoseBtn.addEventListener('click', () => doRun(true));
+
+  downloadBtn.addEventListener('click', () => {
+    if (!state.outputBlob) return;
+    const url = URL.createObjectURL(state.outputBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = state.outputName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
+
+})();
+</script>
+</body>
+</html>
